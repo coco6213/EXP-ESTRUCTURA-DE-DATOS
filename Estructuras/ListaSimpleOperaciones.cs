@@ -117,17 +117,19 @@ namespace PrototipoCajaArequipa
             return head == null;
         }
 
-        public void ListarOperaciones()
+        // Recorre la lista desde el primer nodo hasta null y copia los datos para mostrarlos.
+        public List<Operacion> ComoLista()
         {
+            List<Operacion> resultado = new List<Operacion>();
             NodoSimple? actual = head;
-            int posicion = 1;
 
             while (actual != null)
             {
-                Console.WriteLine($"  {posicion}. {actual.Dato.Resumen()}");
+                resultado.Add(actual.Dato);
                 actual = actual.Siguiente;
-                posicion++;
             }
+
+            return resultado;
         }
     }
 }

@@ -142,23 +142,27 @@ namespace PrototipoCajaArequipa
             return head == null;
         }
 
-        public void Imprimir()
+        // Una vuelta completa: empieza en head y se detiene al VOLVER a head (evita el bucle infinito).
+        public List<Operacion> ComoLista()
         {
+            List<Operacion> resultado = new List<Operacion>();
             if (head == null)
-                return;
+                return resultado;
 
             NodoCircular recorrido = head;
-            int posicion = 1;
-
             do
             {
-                Operacion op = recorrido.Dato;
-                Console.WriteLine($"  {posicion}. {op.NumeroOperacion.PadRight(8)} | {op.AgenciaOrigen.PadRight(16)} | {op.MontoTexto()}");
+                resultado.Add(recorrido.Dato);
                 recorrido = recorrido.Siguiente;
-                posicion++;
             } while (recorrido != head);
 
-            Console.WriteLine($"  (después de la última se vuelve a la primera: {head.Dato.NumeroOperacion})");
+            return resultado;
+        }
+
+        // Número de la primera operación, para indicar a dónde regresa el círculo.
+        public string? PrimeraOperacion()
+        {
+            return head?.Dato.NumeroOperacion;
         }
     }
 }

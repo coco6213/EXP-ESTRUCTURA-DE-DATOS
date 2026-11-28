@@ -54,13 +54,17 @@ namespace PrototipoCajaArequipa
             return contador;
         }
 
-        public Operacion? BuscarPorNumero(string numeroOperacion)
+        // BÚSQUEDA LINEAL: revisa nodo por nodo desde la cabeza y cuenta las comparaciones.
+        // Se usa para comparar su costo con el del árbol de búsqueda binaria.
+        public Operacion? BuscarPorNumero(string numeroOperacion, out int comparaciones)
         {
             string numero = numeroOperacion.Trim().ToUpper();
+            comparaciones = 0;
             NodoDoble? actual = cabeza;
 
             while (actual != null)
             {
+                comparaciones++;
                 if (actual.Dato.NumeroOperacion == numero)
                     return actual.Dato;
 
@@ -71,32 +75,34 @@ namespace PrototipoCajaArequipa
         }
 
         // Recorre desde la cabeza (la primera operación) usando "Siguiente".
-        public void ImprimirAdelante()
+        public List<Operacion> ComoListaAdelante()
         {
+            List<Operacion> resultado = new List<Operacion>();
             NodoDoble? actual = cabeza;
-            int posicion = 1;
 
             while (actual != null)
             {
-                Console.WriteLine($"  {posicion}. {actual.Dato.Resumen()}");
+                resultado.Add(actual.Dato);
                 actual = actual.Siguiente;
-                posicion++;
             }
+
+            return resultado;
         }
 
         // Recorre desde la cola (la más reciente) usando "Anterior".
         // Solo es posible porque cada nodo guarda una referencia a su anterior.
-        public void ImprimirAtras()
+        public List<Operacion> ComoListaAtras()
         {
+            List<Operacion> resultado = new List<Operacion>();
             NodoDoble? actual = cola;
-            int posicion = Contar();
 
             while (actual != null)
             {
-                Console.WriteLine($"  {posicion}. {actual.Dato.Resumen()}");
+                resultado.Add(actual.Dato);
                 actual = actual.Anterior;
-                posicion--;
             }
+
+            return resultado;
         }
 
         // ----- Navegación una por una (cursor) -----
@@ -125,6 +131,25 @@ namespace PrototipoCajaArequipa
             }
 
             return 0;
+        }
+
+        // Lleva el cursor a una operación concreta (cuando el usuario hace clic en la tabla).
+        // Recorre desde la cabeza hasta encontrarla. Devuelve false si no está.
+        public bool IrA(string numeroOperacion)
+        {
+            NodoDoble? actual = cabeza;
+
+            while (actual != null)
+            {
+                if (actual.Dato.NumeroOperacion == numeroOperacion)
+                {
+                    actualNavegacion = actual;
+                    return true;
+                }
+                actual = actual.Siguiente;
+            }
+
+            return false;
         }
 
         // Devuelve null si no hay una operación siguiente.

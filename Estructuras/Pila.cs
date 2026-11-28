@@ -1,4 +1,4 @@
-// PILA (copiada del Lab 4 sin cambios en su lógica; solo cambia el namespace).
+// PILA (copiada del Lab 4; solo se cambió el namespace y se agregó ElementosDesdeTope para mostrarla).
 using System;
 using System.Text;
 
@@ -83,6 +83,16 @@ namespace PrototipoCajaArequipa
             }
 
             elementos = nuevoArreglo;
+        }
+
+        // Agregado para la interfaz gráfica: copia los elementos desde la cima hasta el fondo,
+        // sin sacarlos de la pila.
+        public T[] ElementosDesdeTope()
+        {
+            T[] copia = new T[tope + 1];
+            for (int i = 0; i <= tope; i++)
+                copia[i] = elementos[tope - i];
+            return copia;
         }
 
         public override string ToString()

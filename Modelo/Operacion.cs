@@ -2,8 +2,7 @@ using System.Globalization;
 
 namespace PrototipoCajaArequipa
 {
-    // Tipos de operación de la billetera. Un "enum" es una lista cerrada de valores:
-    // si se escribe mal un valor, el compilador lo detecta.
+    // Tipos de operación de la billetera. Un "enum" es una lista cerrada de valores.
     public enum TipoOperacion
     {
         Transferencia,
@@ -11,41 +10,56 @@ namespace PrototipoCajaArequipa
         PagoServicio
     }
 
-    // Estados por los que pasa una operación.
+    // Ciclo de vida de una operación:
+    // EnCola -> (se atiende) -> Enviada, o PendienteEnvio si la agencia no tiene conexión.
+    // Cualquier operación reversible puede terminar como Revertida.
     public enum EstadoOperacion
     {
+        EnCola,
         PendienteEnvio,
         Enviada,
-        Anulada
+        Revertida
     }
 
     // Dato central del prototipo.
-    // Por cada operación se crea UN solo objeto; los nodos de las cuatro estructuras
+    // Por cada operación se crea UN solo objeto; los nodos de todas las estructuras
     // guardan una referencia a ese mismo objeto (no copias).
     public class Operacion
     {
         public string NumeroOperacion { get; }
         public TipoOperacion Tipo { get; }
         public string AgenciaOrigen { get; }
-        public string? AgenciaDestino { get; }   // solo en transferencias; en los demás tipos es null
-        public decimal Monto { get; }             // decimal evita errores de redondeo con dinero
+        public string? AgenciaDestino { get; }        // solo en transferencias
+        public decimal Monto { get; }                  // decimal evita errores de redondeo con dinero
+        public DateTime FechaHoraLlegada { get; }      // momento en que entró a la cola
         public EstadoOperacion Estado { get; set; }
+        public string RutaSincronizacion { get; set; } = "";
+        public bool EsPreferencial { get; set; }       // cliente preferencial (fila con prioridad)
+        public string Dni { get; set; } = "";          // DNI ficticio del cliente
 
-        public Operacion(string numeroOperacion, TipoOperacion tipo,
-                         string agenciaOrigen, string? agenciaDestino, decimal monto)
+        public Operacion(string numeroOperacion, TipoOperacion tipo, string agenciaOrigen,
+                         string? agenciaDestino, decimal monto, DateTime fechaHoraLlegada)
         {
             NumeroOperacion = numeroOperacion.Trim().ToUpper();
             Tipo = tipo;
             AgenciaOrigen = agenciaOrigen;
             AgenciaDestino = agenciaDestino;
             Monto = monto;
-            Estado = EstadoOperacion.PendienteEnvio;   // toda operación nueva empieza pendiente de envío
+            FechaHoraLlegada = fechaHoraLlegada;
+            Estado = EstadoOperacion.EnCola;
         }
 
-        // Regla del prototipo: los pagos de servicio no se pueden anular.
-        public bool EsAnulable
+        // Regla del prototipo: los pagos de servicio no se pueden revertir.
+        public bool EsReversible
         {
             get { return Tipo != TipoOperacion.PagoServicio; }
+        }
+
+        // Agencia con la que hay que sincronizar: la que recibe el abono en una transferencia,
+        // o la agencia donde se hizo la operación en los demás casos.
+        public string AgenciaSincronizacion
+        {
+            get { return AgenciaDestino ?? AgenciaOrigen; }
         }
 
         public string NombreTipo()
@@ -62,9 +76,10 @@ namespace PrototipoCajaArequipa
         {
             switch (Estado)
             {
+                case EstadoOperacion.EnCola: return "En cola";
                 case EstadoOperacion.PendienteEnvio: return "Pendiente de envío";
                 case EstadoOperacion.Enviada: return "Enviada";
-                default: return "ANULADA";
+                default: return "REVERTIDA";
             }
         }
 
@@ -78,38 +93,38 @@ namespace PrototipoCajaArequipa
             if (AgenciaDestino == null)
                 return AgenciaOrigen;
 
-            return AgenciaOrigen + " -> " + AgenciaDestino;
+            return AgenciaOrigen + " → " + AgenciaDestino;
         }
 
-        // Una sola línea, para mostrar listas.
-        public string Resumen()
+        public string HoraTexto()
         {
-            return NumeroOperacion.PadRight(8) + " | " +
-                   NombreTipo().PadRight(16) + " | " +
-                   AgenciasTexto().PadRight(26) + " | " +
-                   MontoTexto().PadLeft(11) + " | " +
-                   NombreEstado();
+            return FechaHoraLlegada.ToString("HH:mm:ss");
         }
 
-        // Varias líneas, para mostrar una operación completa.
         public string Detalle()
         {
             string texto =
-                "  N.° de operación:         " + NumeroOperacion + "\n" +
-                "  Tipo:                     " + NombreTipo() + "\n" +
-                "  Agencia donde se realizó: " + AgenciaOrigen + "\n";
+                "ID de la transacción: " + NumeroOperacion + Environment.NewLine +
+                "DNI del cliente: " + (Dni == "" ? "-" : Dni) + Environment.NewLine +
+                "Tipo: " + NombreTipo() + Environment.NewLine +
+                "Cliente: " + (EsPreferencial ? "Preferencial" : "General") + Environment.NewLine +
+                "Agencia donde se realizó: " + AgenciaOrigen + Environment.NewLine;
 
             if (AgenciaDestino != null)
-                texto += "  Agencia que recibe:       " + AgenciaDestino + "\n";
+                texto += "Agencia que recibe: " + AgenciaDestino + Environment.NewLine;
 
             texto +=
-                "  Monto:                    " + MontoTexto() + "\n" +
-                "  Estado:                   " + NombreEstado();
+                "Monto: " + MontoTexto() + Environment.NewLine +
+                "Llegada: " + FechaHoraLlegada.ToString("dd/MM/yyyy HH:mm:ss") + Environment.NewLine +
+                "Estado: " + NombreEstado();
+
+            if (RutaSincronizacion != "")
+                texto += Environment.NewLine + "Ruta de sincronización: " + RutaSincronizacion;
 
             return texto;
         }
 
-        // La pila usa ToString() para mostrar su contenido: así se ve "[ OP001 OP002 ] <- Tope".
+        // La pila usa ToString() para mostrar su contenido.
         public override string ToString()
         {
             return NumeroOperacion;
